@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Attendance architecture
+- Keep the main attendance dashboard public with sign-in required for actions; server functions must independently authenticate every private read and write.
+- Upload attendance photos only through the authenticated verification server function; direct Storage inserts remain blocked so distance checks cannot be bypassed through the client API.
+- Keep administrator roles in user_roles, assigned from verified identity; never trust user-editable metadata or browser state for authorization.
+- Load Leaflet dynamically within a browser effect and retain OpenStreetMap attribution to avoid SSR errors and paid mapping dependencies.
