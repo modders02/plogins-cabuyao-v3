@@ -84,10 +84,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Rollcall — Location-verified attendance" },
-      { name: "description", content: "Simple, private attendance within 50 metres of your office." },
+      {
+        name: "description",
+        content: "Simple, private attendance within 50 metres of your office.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Rollcall — Location-verified attendance" },
-      { property: "og:description", content: "Simple, private attendance within 50 metres of your office." },
+      {
+        property: "og:description",
+        content: "Simple, private attendance within 50 metres of your office.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -125,7 +131,10 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") { queryClient.setQueryData(["identity"], null); return; }
+      if (event === "SIGNED_OUT") {
+        queryClient.setQueryData(["identity"], null);
+        return;
+      }
       void queryClient.invalidateQueries();
     });
     return () => data.subscription.unsubscribe();

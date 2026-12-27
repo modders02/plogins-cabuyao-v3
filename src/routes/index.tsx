@@ -17,7 +17,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import AttendanceMap from "@/components/attendance-map";
 import { lovable } from "@/integrations/lovable";
@@ -80,6 +80,10 @@ function AttendanceDashboard() {
   } | null>(null);
   const [online, setOnline] = useState(true);
   const photoRef = useRef<HTMLInputElement>(null);
+  const handleMapPin = useCallback(
+    (next: { latitude: number; longitude: number }) => setPendingPin(next),
+    [],
+  );
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -395,7 +399,7 @@ function AttendanceDashboard() {
                     pin={editingPin ? pendingPin : pin}
                     position={position}
                     editable={editingPin && isAdmin}
-                    onPin={(next) => setPendingPin(next)}
+                    onPin={handleMapPin}
                   />
                 ) : (
                   <div className="map-loading">Location map appears after setup</div>
