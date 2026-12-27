@@ -44,7 +44,7 @@ type AttendanceRecord = {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rollcall — Attendance" },
+      { title: "Plogins Cabuyao — Attendance" },
       {
         name: "description",
         content: "Location-verified attendance within the authorized office area.",
@@ -305,7 +305,7 @@ function AttendanceDashboard() {
       <div className="main-area">
         <header className="topbar">
           <div>
-            <strong>Rollcall</strong>
+            <strong>Plogins Cabuyao</strong>
             <span className="slash">/</span>Dashboard
           </div>
           <div className="topbar-actions">
@@ -644,7 +644,7 @@ function AttendanceDashboard() {
           </section>
 
           <footer>
-            <span>Rollcall / Attendance workspace</span>
+            <span>Plogins Cabuyao / Attendance workspace</span>
             <span>
               <ShieldCheck size={10} /> Location protected
             </span>

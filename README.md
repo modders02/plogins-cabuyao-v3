@@ -1,6 +1,6 @@
-# Remix of Remix of Campus Check-In
+# Plogins Cabuyao Attendance
 
-Attendance Tracker – Jibble-style geofencing. Build just a basic version for the MVP.
+Location-verified attendance for Plogins Cabuyao, with GPS-based geofencing.
 
 The attendance system must use GPS-based location verification.
 
