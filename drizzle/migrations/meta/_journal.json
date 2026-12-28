@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798417491518,
+      "tag": "0000_create_attendance_correction_requests",
+      "breakpoints": true
+    }
+  ]
 }

@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_correction_requests: {
+        Row: {
+          attendance_record_id: string
+          created_at: string
+          id: string
+          proposed_at: string
+          reason: string
+          requester_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_note: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_record_id: string
+          created_at?: string
+          id?: string
+          proposed_at: string
+          reason: string
+          requester_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          status?: string
+        }
+        Update: {
+          attendance_record_id?: string
+          created_at?: string
+          id?: string
+          proposed_at?: string
+          reason?: string
+          requester_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_correction_requests_attendance_record_id_fkey"
+            columns: ["attendance_record_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_records: {
         Row: {
           accuracy_meters: number
