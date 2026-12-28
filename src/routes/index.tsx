@@ -1,25 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Building2,
   Camera,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  CircleHelp,
   Clock3,
   FileClock,
   Folder,
   Home,
-  Info,
   Loader2,
   LogIn,
   LogOut,
   MapPin,
+  Monitor,
   Menu,
   Navigation,
   Search,
   ShieldCheck,
   Timer,
   Upload,
+  UserRound,
   WifiOff,
+  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -243,6 +248,58 @@ function AttendanceDashboard() {
         <h2>{title}</h2>
         <ChevronRight size={24} />
       </div>
+    );
+  }
+
+  function MenuSection({ title, children }: { title: string; children: ReactNode }) {
+    return (
+      <section className="menu-section">
+        <h2>{title}</h2>
+        {children}
+      </section>
+    );
+  }
+
+  function MenuRow({
+    icon: Icon,
+    label,
+    detail,
+    onClick,
+    disabled = false,
+  }: {
+    icon: LucideIcon;
+    label: string;
+    detail?: string;
+    onClick?: () => void;
+    disabled?: boolean;
+  }) {
+    const contents = (
+      <>
+        <Icon size={34} strokeWidth={1.8} />
+        <span className="menu-row-copy">
+          <strong>{label}</strong>
+          {detail && <small>{detail}</small>}
+        </span>
+        {disabled ? (
+          <span className="menu-row-status">Not available</span>
+        ) : (
+          <ChevronRight size={26} />
+        )}
+      </>
+    );
+
+    if (disabled) {
+      return (
+        <div className="menu-row menu-row-disabled" aria-disabled="true">
+          {contents}
+        </div>
+      );
+    }
+
+    return (
+      <button type="button" className="menu-row" onClick={onClick}>
+        {contents}
+      </button>
     );
   }
 
@@ -923,34 +980,75 @@ function AttendanceDashboard() {
         <>
           <MobileHeader title="Menu" />
           <main className="mobile-main menu-main">
-            <section className="menu-section">
-              <h2>Attendance</h2>
-              <button type="button" className="menu-row" onClick={() => setTab("home")}>
-                <Home size={38} />
-                <strong>Dashboard</strong>
-                <ChevronRight size={28} />
-              </button>
-              <button type="button" className="menu-row" onClick={() => setTab("clock")}>
-                <Timer size={38} />
-                <strong>Time Clock</strong>
-                <ChevronRight size={28} />
-              </button>
-              <button type="button" className="menu-row" onClick={() => setTab("timesheets")}>
-                <FileClock size={38} />
-                <strong>My Timesheets</strong>
-                <ChevronRight size={28} />
-              </button>
-            </section>
-            <section className="menu-section menu-status">
-              <h2>Connection</h2>
-              <p>{online ? "Online" : "Offline"} · Sign-in is only needed to record attendance.</p>
-              {signedIn && (
-                <button type="button" className="menu-row" onClick={() => void signOut()}>
-                  <WifiOff size={38} />
-                  <strong>Sign out</strong>
-                  <ChevronRight size={28} />
-                </button>
+            <MenuSection title="Organization">
+              <MenuRow
+                icon={Building2}
+                label={signedIn ? "Organization" : "Sign in to organization"}
+                detail={
+                  signedIn
+                    ? email || "Organization details aren't configured"
+                    : "Continue with Google"
+                }
+                onClick={() => void signIn()}
+                disabled={signedIn}
+              />
+            </MenuSection>
+            <MenuSection title="Kiosk">
+              <MenuRow icon={Monitor} label="Kiosk mode" detail="Not configured" disabled />
+            </MenuSection>
+            <MenuSection title="Overview">
+              <MenuRow icon={Home} label="Dashboard" onClick={() => setTab("home")} />
+              <MenuRow icon={Timer} label="Time Clock" onClick={() => setTab("clock")} />
+              <MenuRow
+                icon={FileClock}
+                label="My Timesheets"
+                onClick={() => setTab("timesheets")}
+              />
+            </MenuSection>
+            <MenuSection title="Settings">
+              <MenuRow icon={MapPin} label="Office location" onClick={() => setTab("home")} />
+              <MenuRow
+                icon={Folder}
+                label="Projects"
+                detail="Project tracking isn't configured"
+                disabled
+              />
+              <MenuRow
+                icon={CalendarDays}
+                label="Schedules"
+                detail="Scheduling isn't configured"
+                disabled
+              />
+            </MenuSection>
+            <MenuSection title="Account">
+              {signedIn ? (
+                <>
+                  <MenuRow
+                    icon={UserRound}
+                    label="Signed in"
+                    detail={email || "Account profile"}
+                    disabled
+                  />
+                  <MenuRow icon={LogOut} label="Sign out" onClick={() => void signOut()} />
+                </>
+              ) : (
+                <MenuRow
+                  icon={LogIn}
+                  label="Sign in"
+                  detail="Required only for private attendance actions"
+                  onClick={() => void signIn()}
+                />
               )}
+            </MenuSection>
+            <MenuSection title="Help">
+              <MenuRow icon={CircleHelp} label="Help center" detail="Not configured" disabled />
+            </MenuSection>
+            <section className="menu-section menu-status">
+              <p>
+                {online ? <CircleCheck size={20} /> : <WifiOff size={20} />}
+                {online ? "Online" : "Offline"} · Browsing is public; sign-in is only needed for
+                private attendance actions.
+              </p>
             </section>
           </main>
         </>
