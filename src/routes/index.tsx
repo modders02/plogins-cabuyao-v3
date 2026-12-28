@@ -8,8 +8,10 @@ import {
   CircleCheck,
   CircleHelp,
   Clock3,
+  Eye,
   FileClock,
   Folder,
+  Glasses,
   Home,
   Loader2,
   LogIn,
@@ -17,13 +19,17 @@ import {
   MapPin,
   Monitor,
   Menu,
+  Moon,
   Navigation,
+  ScanFace,
   Search,
   ShieldCheck,
+  Sun,
   Timer,
   Upload,
   UserRound,
   WifiOff,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -49,6 +55,40 @@ type AttendanceRecord = {
   distance_meters: number;
   photo_path: string;
 };
+
+const PHOTO_GUIDE_STEPS: Array<{
+  title: string;
+  description: string;
+  examples: Array<{ icon: LucideIcon; label: string; good: boolean }>;
+}> = [
+  {
+    title: "Take your selfie in a well-lit area",
+    description: "Choose soft, even light so your face is easy to see.",
+    examples: [
+      { icon: Moon, label: "Too dark", good: false },
+      { icon: Sun, label: "Even light", good: true },
+      { icon: Sun, label: "Harsh glare", good: false },
+    ],
+  },
+  {
+    title: "Keep your whole face visible",
+    description: "Look at the camera and move hats, masks, or hands out of the way.",
+    examples: [
+      { icon: UserRound, label: "Covered", good: false },
+      { icon: ScanFace, label: "Face visible", good: true },
+      { icon: Eye, label: "Out of frame", good: false },
+    ],
+  },
+  {
+    title: "Avoid sunglasses and lens glare",
+    description: "Make sure your eyes and face are clearly visible in the photo.",
+    examples: [
+      { icon: Glasses, label: "Sunglasses", good: false },
+      { icon: Eye, label: "Clear view", good: true },
+      { icon: Glasses, label: "Lens glare", good: false },
+    ],
+  },
+];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -81,6 +121,7 @@ function AttendanceDashboard() {
   const [gpsStatus, setGpsStatus] = useState("Location not checked");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
+  const [photoGuideStep, setPhotoGuideStep] = useState<number | null>(null);
   const [editingPin, setEditingPin] = useState(false);
   const [pinName, setPinName] = useState("");
   const [pendingPin, setPendingPin] = useState<{
@@ -360,6 +401,24 @@ function AttendanceDashboard() {
   function choosePhoto(file: File | undefined) {
     if (!file) return;
     setPhoto(file);
+  }
+
+  function startPhotoCapture() {
+    setPhotoGuideStep(0);
+  }
+
+  function advancePhotoGuide() {
+    if (photoGuideStep === null) return;
+    if (photoGuideStep < PHOTO_GUIDE_STEPS.length - 1) {
+      setPhotoGuideStep((step) => (step === null ? null : step + 1));
+      return;
+    }
+    setPhotoGuideStep(null);
+    photoRef.current?.click();
+  }
+
+  function closePhotoGuide() {
+    setPhotoGuideStep(null);
   }
 
   async function submit() {
@@ -833,48 +892,132 @@ function AttendanceDashboard() {
                 <ChevronRight size={24} />
               </button>
             </section>
-            <div className="clock-face-overlay">
-              <div className="face-modal">
-                {photoPreview ? (
-                  <img src={photoPreview} alt="Face photo preview" />
-                ) : (
-                  <>
-                    <h2>{signedIn ? "Attendance photo required" : "Sign in to clock in"}</h2>
-                    <p>
-                      {signedIn
-                        ? "Take a photo for this attendance submission. Your location is verified before it is saved."
-                        : "Your dashboard is public. Sign in only when you are ready to record attendance."}
-                    </p>
-                  </>
-                )}
-                {signedIn ? (
-                  <label className="orange-button photo-button">
-                    {photoPreview ? currentAction : "Take photo"}
-                    <input
-                      ref={photoRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      capture="user"
-                      onChange={(event) => choosePhoto(event.target.files?.[0])}
-                    />
-                  </label>
-                ) : (
-                  <button className="orange-button" type="button" onClick={() => void signIn()}>
-                    Sign in
+            <input
+              ref={photoRef}
+              className="attendance-photo-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="user"
+              tabIndex={-1}
+              aria-label="Capture attendance photo"
+              onChange={(event) => {
+                choosePhoto(event.target.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
+            {photoGuideStep !== null ? (
+              <section
+                className="photo-guide-screen"
+                aria-labelledby="photo-guide-title"
+                aria-modal="true"
+                role="dialog"
+              >
+                <button
+                  className="photo-guide-back"
+                  type="button"
+                  aria-label={photoGuideStep === 0 ? "Back to time clock" : "Previous photo tip"}
+                  onClick={() =>
+                    photoGuideStep === 0
+                      ? closePhotoGuide()
+                      : setPhotoGuideStep((step) => (step === null ? null : step - 1))
+                  }
+                >
+                  <ChevronLeft size={30} />
+                </button>
+                <div className="photo-guide-content">
+                  <p className="photo-guide-eyebrow">
+                    PHOTO TIPS · STEP {photoGuideStep + 1} OF {PHOTO_GUIDE_STEPS.length}
+                  </p>
+                  <h1 id="photo-guide-title">
+                    {photoGuideStep === 0 ? "Important!" : "Get a clear attendance photo"}
+                  </h1>
+                  <p className="photo-guide-intro">
+                    {photoGuideStep === 0
+                      ? "For a clear attendance photo, follow these tips:"
+                      : "Follow each step before taking your attendance photo."}
+                  </p>
+                  <div className="photo-guide-examples">
+                    {PHOTO_GUIDE_STEPS[photoGuideStep].examples.map((example) => {
+                      const ExampleIcon = example.icon;
+                      return (
+                        <div
+                          className={`photo-guide-example ${example.good ? "good" : "avoid"}`}
+                          key={example.label}
+                        >
+                          <span className="photo-guide-example-icon">
+                            <ExampleIcon size={38} strokeWidth={1.7} />
+                          </span>
+                          <span className="photo-guide-example-label">
+                            {example.good ? <CircleCheck size={16} /> : <X size={16} />}
+                            {example.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <h2>
+                    Step {photoGuideStep + 1}: {PHOTO_GUIDE_STEPS[photoGuideStep].title}
+                  </h2>
+                  <p className="photo-guide-description">
+                    {PHOTO_GUIDE_STEPS[photoGuideStep].description}
+                  </p>
+                </div>
+                <div className="photo-guide-footer">
+                  <div className="photo-guide-dots" aria-label={`Step ${photoGuideStep + 1} of 3`}>
+                    {PHOTO_GUIDE_STEPS.map((step, index) => (
+                      <span className={index === photoGuideStep ? "active" : ""} key={step.title} />
+                    ))}
+                  </div>
+                  <button className="orange-button" type="button" onClick={advancePhotoGuide}>
+                    {photoGuideStep === PHOTO_GUIDE_STEPS.length - 1
+                      ? "Take attendance photo"
+                      : "Next"}
                   </button>
-                )}
-                {photoPreview && signedIn && (
-                  <button
-                    className="submit-face-button"
-                    type="button"
-                    disabled={!photoAllowed || loading}
-                    onClick={() => void submit()}
-                  >
-                    {loading ? "Submitting..." : `Submit ${currentAction}`}
-                  </button>
-                )}
+                </div>
+              </section>
+            ) : (
+              <div className="clock-face-overlay">
+                <div className="face-modal">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="Attendance photo preview" />
+                  ) : (
+                    <>
+                      <h2>{signedIn ? "Attendance photo required" : "Sign in to clock in"}</h2>
+                      <p>
+                        {signedIn
+                          ? "Take a clear photo for this attendance submission. Your location is verified before it is saved."
+                          : "Your dashboard is public. Sign in only when you are ready to record attendance."}
+                      </p>
+                    </>
+                  )}
+                  {signedIn ? (
+                    <button
+                      className="orange-button"
+                      type="button"
+                      onClick={() =>
+                        photoPreview ? photoRef.current?.click() : startPhotoCapture()
+                      }
+                    >
+                      {photoPreview ? "Retake photo" : `${currentAction} photo`}
+                    </button>
+                  ) : (
+                    <button className="orange-button" type="button" onClick={() => void signIn()}>
+                      Sign in
+                    </button>
+                  )}
+                  {photoPreview && signedIn && (
+                    <button
+                      className="submit-face-button"
+                      type="button"
+                      disabled={!photoAllowed || loading}
+                      onClick={() => void submit()}
+                    >
+                      {loading ? "Submitting..." : `Submit ${currentAction}`}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </main>
         </>
       )}

@@ -438,9 +438,28 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
 .face-modal p { font-size: 31px; line-height: 1.45; margin: 0 0 34px; }
 .face-modal img { width: 150px; height: 150px; object-fit: cover; border-radius: 50%; margin-bottom: 20px; }
 .face-modal .orange-button { width: 100%; height: 100px; }
-.photo-button { position: relative; cursor: pointer; }
-.photo-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.attendance-photo-input { display: none; }
 .submit-face-button { width: 100%; height: 68px; margin-top: 12px; border: 1px solid #dfe2e5; border-radius: 12px; }
+.photo-guide-screen { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; padding: max(16px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); background: #fff; color: #17191d; }
+.photo-guide-back { width: 54px; height: 54px; display: grid; place-items: center; padding: 0; color: #25282c; }
+.photo-guide-content { width: min(100%, 700px); flex: 1; display: flex; flex-direction: column; margin: 28px auto 20px; }
+.photo-guide-eyebrow { color: #85898d; font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+.photo-guide-content h1 { margin: 12px 0 8px; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.8px; }
+.photo-guide-intro { color: #777a80; font-size: clamp(17px, 2.5vw, 23px); line-height: 1.5; }
+.photo-guide-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: auto 0; padding: 34px 0; }
+.photo-guide-example { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.photo-guide-example-icon { width: min(21vw, 150px); aspect-ratio: 1; display: grid; place-items: center; border: 2px solid #d7879b; border-radius: 50%; color: #9d3656; background: #fffafb; }
+.photo-guide-example.good .photo-guide-example-icon { border-color: #83bc8e; color: #42a353; background: #fbfffb; }
+.photo-guide-example-label { display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 7px 10px; border-radius: 999px; background: #f9eaf0; color: #a33c5c; font-size: clamp(12px, 2vw, 17px); font-weight: 600; text-align: center; }
+.photo-guide-example.good .photo-guide-example-label { background: #edf8ee; color: #4a9d55; }
+.photo-guide-example-label svg { flex: 0 0 auto; }
+.photo-guide-content h2 { margin: 0; font-size: clamp(22px, 3.5vw, 32px); line-height: 1.3; text-align: center; }
+.photo-guide-description { margin: 12px 0 0; color: #777a80; font-size: clamp(16px, 2.5vw, 22px); line-height: 1.5; text-align: center; }
+.photo-guide-footer { width: min(100%, 700px); margin: 0 auto; }
+.photo-guide-dots { display: flex; justify-content: center; gap: 20px; padding: 16px 0 28px; }
+.photo-guide-dots span { width: 12px; height: 12px; border-radius: 50%; background: #b5b8bc; }
+.photo-guide-dots span.active { background: #ff7b18; }
+.photo-guide-footer .orange-button { width: 100%; height: 72px; border-radius: 11px; font-size: 22px; }
 
 .timesheets-main { padding: 34px 34px 20px; }
 .month-label { height: 70px; display: flex; justify-content: center; align-items: center; font-size: 30px; }
