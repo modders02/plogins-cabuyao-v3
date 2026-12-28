@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Clock3,
   FileClock,
+  Folder,
   Home,
   Info,
   Loader2,
@@ -645,8 +646,40 @@ function AttendanceDashboard() {
                   <i className="green" />
                   Worked hours
                 </span>
+                <span>
+                  <i className="orange" />
+                  Breaks
+                </span>
+                <span>
+                  <i className="pink" />
+                  Overtime hours
+                </span>
               </div>
-              <p>Breaks and overtime are not tracked by this app.</p>
+              <p>Only worked hours are tracked by this app.</p>
+            </section>
+
+            <section className="mobile-card ring-card">
+              <CardHeader title="Activities" />
+              <div className="activity-ring" aria-label="Worked hours for the selected period">
+                <div>
+                  <strong>{signedIn ? formatWorkedTime(summary.workedMinutes) : "—"}</strong>
+                  <span>clocked</span>
+                </div>
+              </div>
+              {!signedIn && (
+                <p className="ring-caption">
+                  Sign in when recording attendance to view your hours.
+                </p>
+              )}
+            </section>
+
+            <section className="mobile-card ring-card projects-card">
+              <CardHeader title="Projects" />
+              <div className="project-empty">
+                <Folder size={64} strokeWidth={1.4} />
+                <strong>Project tracking isn&apos;t configured</strong>
+                <p>This app currently tracks location-verified attendance only.</p>
+              </div>
             </section>
 
             <section className="mobile-card recent-records-card">

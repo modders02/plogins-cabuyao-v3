@@ -373,6 +373,24 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
 .activity-ring strong { font-size: 50px; }
 .activity-ring span { margin-top: 12px; font-size: 28px; }
 .projects-card { min-height: 560px; }
+.projects-card .card-header { border-bottom: 1px solid #e7e9eb; }
+.project-empty {
+  min-height: 440px;
+  padding: 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #85898d;
+}
+.project-empty strong { color: #41454b; font-size: 26px; margin-top: 24px; }
+.project-empty p,
+.ring-caption { color: #85898d; font-size: 19px; line-height: 1.5; text-align: center; padding: 0 26px 24px; }
+.chart-legend { font-size: 21px; gap: 8px; }
+.chart-legend span { grid-template-columns: 30px 1fr; gap: 7px; }
+.chart-legend i { width: 26px; height: 26px; }
 .holidays-card { min-height: 260px; }
 .holiday-row { height: 112px; display: grid; grid-template-columns: 120px 1fr; align-items: center; border-bottom: 1px solid #eceef0; margin: 0 34px; }
 .holiday-row:last-child { border-bottom: 0; }
