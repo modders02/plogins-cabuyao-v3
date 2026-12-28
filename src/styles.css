@@ -254,6 +254,8 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
 .filter-row > span:last-of-type { padding-left: 34px; }
 .filter-row small { color: #777a81; font-size: 25px; line-height: 1; letter-spacing: .2px; }
 .filter-row strong { color: #74777c; font-size: 33px; margin-top: 14px; font-weight: 400; }
+.personal-view-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 0; color: #74777c; font-size: 26px; text-align: left; }
+.personal-view-button svg { flex: 0 0 auto; color: #aeb1b5; }
 .filter-chevron { position: absolute; right: 32px; top: 50%; color: #aeb1b5; transform: translateY(-50%); }
 .ai-card {
   height: 94px;
@@ -332,30 +334,32 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
 .schedule-row strong { font-size: 32px; font-weight: 400; }
 .schedule-row svg { color: #b8babd; }
 .card-header { height: 112px; border-bottom: 1px solid #e7e9eb; display: flex; align-items: center; padding: 0 34px; }
+.card-header-button { width: 100%; border: 0; background: #fff; text-align: left; cursor: pointer; }
+.card-header-button:hover { background: #fafbfc; }
 .card-header h2 { margin: 0 auto 0 0; font-size: 34px; }
 .card-header svg { color: #aaaeb2; }
 .inout-grid { height: 260px; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; text-align: center; }
 .inout-grid div { display: flex; flex-direction: column; }
 .inout-grid strong { font-size: 62px; line-height: 1; }
 .inout-grid span { margin-top: 24px; color: #7a7d82; font-size: 28px; }
-.tracked-total { height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 90px 40px; align-items: end; text-align: center; border-bottom: 1px solid #eceef0; }
-.tracked-total strong { grid-column: 1; align-self: center; font-size: 38px; }
-.tracked-total span { font-size: 36px; align-self: center; }
-.tracked-total small { color: #777a80; font-size: 25px; align-self: start; }
-.hours-chart { height: 440px; padding: 54px 34px 30px; box-sizing: border-box; }
-.hours-row { height: 64px; display: grid; grid-template-columns: 54px 1fr 150px; align-items: center; }
-.axis-label { font-size: 28px; }
-.hours-row::before { content: ""; position: absolute; }
-.hours-bar { height: 56px; background: #2fb14a; display: block; }
-.hours-row small { color: #777a80; font-size: 22px; text-align: right; }
-.legend-card { min-height: 220px; padding: 28px 34px 24px; }
-.chart-legend { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; font-size: 26px; }
-.chart-legend span { display: grid; grid-template-columns: 38px 1fr; line-height: 1.15; }
-.chart-legend i { width: 34px; height: 34px; border-radius: 5px; margin-right: 12px; }
+.tracked-total { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; border-bottom: 1px solid #eceef0; }
+.tracked-total strong { font-size: 38px; }
+.tracked-total small { color: #777a80; font-size: 18px; }
+.hours-chart { display: flex; flex-direction: column; gap: 8px; padding: 24px 28px; box-sizing: border-box; }
+.hours-row { width: 100%; min-height: 44px; display: grid; grid-template-columns: 58px minmax(0, 1fr) 90px; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; text-align: left; }
+.hours-row:hover .hours-track { background: #e5e9ec; }
+.axis-label { font-size: 18px; }
+.hours-track { height: 16px; display: block; overflow: hidden; border-radius: 8px; background: #f0f2f3; }
+.hours-bar { height: 100%; border-radius: inherit; background: #2fb14a; display: block; }
+.hours-row small { color: #777a80; font-size: 15px; text-align: right; }
+.legend-card { min-height: 0; padding: 22px 28px; }
+.chart-legend { display: flex; align-items: center; font-size: 18px; }
+.chart-legend span { display: flex; align-items: center; gap: 10px; line-height: 1.3; }
+.chart-legend i { width: 16px; height: 16px; border-radius: 50%; flex: 0 0 auto; }
 .chart-legend .green { background: #3eb54c; }
 .chart-legend .orange { background: #ffad20; }
 .chart-legend .pink { background: #ec174c; }
-.legend-card p { margin: 36px 0 0; color: #aaaeb2; text-align: center; font-size: 23px; }
+.legend-card p { margin: 12px 0 0 26px; color: #777a80; font-size: 15px; }
 .ring-card { min-height: 560px; }
 .activity-ring {
   width: 440px;
@@ -388,9 +392,6 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
 .project-empty strong { color: #41454b; font-size: 26px; margin-top: 24px; }
 .project-empty p,
 .ring-caption { color: #85898d; font-size: 19px; line-height: 1.5; text-align: center; padding: 0 26px 24px; }
-.chart-legend { font-size: 21px; gap: 8px; }
-.chart-legend span { grid-template-columns: 30px 1fr; gap: 7px; }
-.chart-legend i { width: 26px; height: 26px; }
 .holidays-card { min-height: 260px; }
 .holiday-row { height: 112px; display: grid; grid-template-columns: 120px 1fr; align-items: center; border-bottom: 1px solid #eceef0; margin: 0 34px; }
 .holiday-row:last-child { border-bottom: 0; }

@@ -242,12 +242,19 @@ function AttendanceDashboard() {
     );
   }
 
-  function CardHeader({ title }: { title: string }) {
-    return (
-      <div className="card-header">
+  function CardHeader({ title, onClick }: { title: string; onClick?: () => void }) {
+    const contents = (
+      <>
         <h2>{title}</h2>
         <ChevronRight size={24} />
-      </div>
+      </>
+    );
+    return onClick ? (
+      <button className="card-header card-header-button" type="button" onClick={onClick}>
+        {contents}
+      </button>
+    ) : (
+      <div className="card-header">{contents}</div>
     );
   }
 
@@ -447,14 +454,14 @@ function AttendanceDashboard() {
           date.setDate(date.getDate() + index);
           const key = localDateKey(date);
           return {
-            label: new Intl.DateTimeFormat(undefined, { weekday: "short" })
-              .format(date)
-              .slice(0, 1),
+            label: new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date),
+            date,
             minutes: minutesByDay.get(key) ?? 0,
           };
         })
       : Array.from({ length: Math.ceil(clockTime.getDate() / 7) }, (_, index) => ({
           label: `W${index + 1}`,
+          date: new Date(clockTime.getFullYear(), clockTime.getMonth(), index * 7 + 1),
           minutes: summary.byDay
             .filter(({ date }) => Math.floor((Number(date.slice(8)) - 1) / 7) === index)
             .reduce((total, day) => total + day.minutes, 0),
@@ -480,6 +487,12 @@ function AttendanceDashboard() {
   function setTab(tab: typeof activeTab) {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openTimesheets(date: Date, mode: "daily" | "monthly" = "daily") {
+    setTimesheetDate(date);
+    setTimesheetMode(mode);
+    setTab("timesheets");
   }
 
   function changeTimesheetMonth(amount: number) {
@@ -521,8 +534,15 @@ function AttendanceDashboard() {
                 </select>
               </span>
               <span>
-                <small>VIEW</small>
-                <strong>{signedIn ? "My attendance" : "Public dashboard"}</strong>
+                <small>MY ATTENDANCE</small>
+                <button
+                  className="personal-view-button"
+                  type="button"
+                  onClick={() => (signedIn ? openTimesheets(clockTime) : void signIn())}
+                >
+                  {signedIn ? "View timesheets" : "Sign in"}
+                  <ChevronRight size={22} />
+                </button>
               </span>
             </div>
 
@@ -540,8 +560,8 @@ function AttendanceDashboard() {
               </div>
               <div className="schedule-row">
                 <div>
-                  <small>Today&apos;s schedule</small>
-                  <strong>{pin ? "Office location configured" : "Schedule unavailable"}</strong>
+                  <small>Attendance action</small>
+                  <strong>{signedIn ? currentAction : "Sign in to record attendance"}</strong>
                 </div>
                 <ChevronRight size={24} />
               </div>
@@ -674,22 +694,28 @@ function AttendanceDashboard() {
               <CardHeader title={`Worked ${dateRange === "week" ? "this week" : "this month"}`} />
               <div className="tracked-total">
                 <strong>{signedIn ? formatWorkedTime(summary.workedMinutes) : "—"}</strong>
-                <span>—</span>
-                <span>—</span>
-                <small>WORKED</small>
-                <small>BREAKS*</small>
-                <small>OVERTIME*</small>
+                <small>WORKED THIS {dateRange.toUpperCase()}</small>
               </div>
               <div className="hours-chart">
-                {chartData.map(({ label, minutes }, index) => (
-                  <div className="hours-row" key={`${label}-${index}`}>
+                {chartData.map(({ label, date, minutes }, index) => (
+                  <button
+                    className="hours-row"
+                    key={`${label}-${index}`}
+                    type="button"
+                    onClick={() => openTimesheets(date)}
+                    aria-label={`View attendance for ${date.toLocaleDateString()}: ${formatWorkedTime(minutes)}`}
+                  >
                     <span className="axis-label">{label}</span>
-                    <span
-                      className="hours-bar"
-                      style={{ width: `${minutes ? Math.max(4, (minutes / chartMax) * 100) : 0}%` }}
-                    />
+                    <span className="hours-track">
+                      <span
+                        className="hours-bar"
+                        style={{
+                          width: `${minutes ? Math.max(4, (minutes / chartMax) * 100) : 0}%`,
+                        }}
+                      />
+                    </span>
                     <small>{signedIn ? formatWorkedTime(minutes) : "—"}</small>
-                  </div>
+                  </button>
                 ))}
                 {!signedIn && (
                   <p className="data-locked">Sign in when clocking in to view your hours.</p>
@@ -701,22 +727,19 @@ function AttendanceDashboard() {
               <div className="chart-legend">
                 <span>
                   <i className="green" />
-                  Worked hours
-                </span>
-                <span>
-                  <i className="orange" />
-                  Breaks
-                </span>
-                <span>
-                  <i className="pink" />
-                  Overtime hours
+                  Hours from attendance records
                 </span>
               </div>
-              <p>Only worked hours are tracked by this app.</p>
+              <p>Breaks and overtime aren&apos;t tracked.</p>
             </section>
 
             <section className="mobile-card ring-card">
-              <CardHeader title="Activities" />
+              <CardHeader
+                title="Activities"
+                onClick={() =>
+                  openTimesheets(clockTime, dateRange === "week" ? "daily" : "monthly")
+                }
+              />
               <div className="activity-ring" aria-label="Worked hours for the selected period">
                 <div>
                   <strong>{signedIn ? formatWorkedTime(summary.workedMinutes) : "—"}</strong>
@@ -740,7 +763,7 @@ function AttendanceDashboard() {
             </section>
 
             <section className="mobile-card recent-records-card">
-              <CardHeader title="Recent attendance" />
+              <CardHeader title="Recent attendance" onClick={() => openTimesheets(clockTime)} />
               {!signedIn ? (
                 <div className="empty-records">
                   Your private attendance history appears after you sign in to record attendance.
