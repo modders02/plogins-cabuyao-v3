@@ -1,38 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  BriefcaseBusiness,
   Camera,
-  Check,
+  ChevronLeft,
   ChevronRight,
-  CircleUserRound,
   CircleCheck,
-  CalendarDays,
   Clock3,
-  ClipboardCheck,
   FileClock,
-  Folder,
-  HelpCircle,
   Home,
   Info,
   Loader2,
-  LockKeyhole,
   LogIn,
   LogOut,
   MapPin,
   Menu,
   Navigation,
-  Network,
-  RefreshCw,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Sun,
-  Tag,
   Timer,
   Upload,
-  Users,
-  Wifi,
   WifiOff,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -41,7 +26,7 @@ import AttendanceMap from "@/components/attendance-map";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { getAttendance, savePin, submitAttendance } from "@/lib/attendance.functions";
-import { locationProblem, nextEvent } from "@/lib/attendance";
+import { attendanceSummary, formatWorkedTime, locationProblem, nextEvent } from "@/lib/attendance";
 
 type Pin = {
   id: string;
@@ -101,6 +86,10 @@ function AttendanceDashboard() {
     "home" | "clock" | "timesheets" | "approvals" | "menu"
   >("home");
   const [clockTime, setClockTime] = useState(() => new Date());
+  const [dateRange, setDateRange] = useState<"week" | "month">("week");
+  const [timesheetMode, setTimesheetMode] = useState<"daily" | "monthly">("daily");
+  const [timesheetDate, setTimesheetDate] = useState(() => new Date());
+  const [employeeSearch, setEmployeeSearch] = useState("");
   const photoRef = useRef<HTMLInputElement>(null);
   const handleMapPin = useCallback(
     (next: { latitude: number; longitude: number }) => setPendingPin(next),
@@ -213,6 +202,7 @@ function AttendanceDashboard() {
           timestamp: fix.timestamp,
         };
         setPosition(next);
+        if (editingPin && isAdmin) setPendingPin(next);
         if (pin) {
           const problem = locationProblem(next, pin, Date.now());
           setGpsStatus(problem ?? "Location verified");
@@ -228,21 +218,7 @@ function AttendanceDashboard() {
     );
   }
 
-  function MobileHeader({
-    title,
-    extra,
-    signedIn,
-    email,
-    onSignIn,
-    onSignOut,
-  }: {
-    title: string;
-    extra?: ReactNode;
-    signedIn?: boolean;
-    email?: string;
-    onSignIn?: () => void;
-    onSignOut?: () => void;
-  }) {
+  function MobileHeader({ title, extra }: { title: string; extra?: ReactNode }) {
     return (
       <header className={`mobile-header ${title ? "" : "compact-header"}`}>
         {title && <h1>{title}</h1>}
@@ -251,16 +227,10 @@ function AttendanceDashboard() {
             {extra}
           </button>
         )}
-        {!extra && signedIn !== undefined && title && (
-          <button
-            className="organization-badge"
-            type="button"
-            onClick={signedIn ? onSignOut : onSignIn}
-            aria-label={signedIn ? `Sign out ${email}` : "Sign in"}
-          >
-            <span>R</span>
-            <i />
-          </button>
+        {!extra && title === "Dashboard" && (
+          <div className="organization-badge" aria-hidden="true">
+            P
+          </div>
         )}
       </header>
     );
@@ -316,6 +286,10 @@ function AttendanceDashboard() {
         ))}
       </nav>
     );
+  }
+
+  function localDateKey(date: Date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
 
   function choosePhoto(file: File | undefined) {
@@ -399,21 +373,64 @@ function AttendanceDashboard() {
   });
   const shortTime = clockTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-  const menuItems = [
-    { icon: CircleUserRound, label: "Members", section: "settings" },
-    { icon: Users, label: "Groups", section: "settings" },
-    { icon: Clock3, label: "Time Tracking", section: "settings" },
-    { icon: Network, label: "Organization", section: "settings" },
-    { icon: Sun, label: "Work Schedules", section: "settings" },
-    { icon: MapPin, label: "Locations", section: "settings" },
-    { icon: Tag, label: "Activities", section: "settings" },
-    { icon: Folder, label: "Projects", section: "settings" },
-    { icon: BriefcaseBusiness, label: "Clients", section: "settings" },
-  ];
+  const periodStart = new Date(clockTime);
+  periodStart.setHours(0, 0, 0, 0);
+  if (dateRange === "week") {
+    periodStart.setDate(periodStart.getDate() - ((periodStart.getDay() + 6) % 7));
+  } else {
+    periodStart.setDate(1);
+  }
+  const summary = attendanceSummary(records, periodStart, clockTime, clockTime);
+  const minutesByDay = new Map(summary.byDay.map(({ date, minutes }) => [date, minutes]));
+  const chartData =
+    dateRange === "week"
+      ? Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(periodStart);
+          date.setDate(date.getDate() + index);
+          const key = localDateKey(date);
+          return {
+            label: new Intl.DateTimeFormat(undefined, { weekday: "short" })
+              .format(date)
+              .slice(0, 1),
+            minutes: minutesByDay.get(key) ?? 0,
+          };
+        })
+      : Array.from({ length: Math.ceil(clockTime.getDate() / 7) }, (_, index) => ({
+          label: `W${index + 1}`,
+          minutes: summary.byDay
+            .filter(({ date }) => Math.floor((Number(date.slice(8)) - 1) / 7) === index)
+            .reduce((total, day) => total + day.minutes, 0),
+        }));
+  const chartMax = Math.max(1, ...chartData.map(({ minutes }) => minutes));
+  const timesheetWeekStart = new Date(timesheetDate);
+  timesheetWeekStart.setHours(0, 0, 0, 0);
+  timesheetWeekStart.setDate(
+    timesheetWeekStart.getDate() - ((timesheetWeekStart.getDay() + 6) % 7),
+  );
+  const timesheetRows = records.filter((record) => {
+    const recordDate = new Date(record.created_at);
+    const dateMatches =
+      timesheetMode === "daily"
+        ? localDateKey(recordDate) === localDateKey(timesheetDate)
+        : recordDate.getFullYear() === timesheetDate.getFullYear() &&
+          recordDate.getMonth() === timesheetDate.getMonth();
+    const description =
+      `${record.event_type} ${record.created_at} ${record.distance_meters}`.toLowerCase();
+    return dateMatches && description.includes(employeeSearch.trim().toLowerCase());
+  });
 
   function setTab(tab: typeof activeTab) {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function changeTimesheetMonth(amount: number) {
+    setTimesheetDate((current) => {
+      const next = new Date(current);
+      next.setDate(1);
+      next.setMonth(next.getMonth() + amount);
+      return next;
+    });
   }
 
   return (
@@ -431,49 +448,25 @@ function AttendanceDashboard() {
 
       {activeTab === "home" && (
         <>
-          <MobileHeader
-            title="Dashboard"
-            signedIn={signedIn}
-            email={email}
-            onSignIn={() => void signIn()}
-            onSignOut={() => void signOut()}
-          />
+          <MobileHeader title="Dashboard" />
           <main className="mobile-main dashboard-main">
-            <button className="filter-row" type="button">
+            <div className="filter-row">
               <span>
                 <small>DATE RANGE</small>
-                <strong>Week</strong>
+                <select
+                  aria-label="Dashboard date range"
+                  value={dateRange}
+                  onChange={(event) => setDateRange(event.target.value as "week" | "month")}
+                >
+                  <option value="week">Week</option>
+                  <option value="month">Month</option>
+                </select>
               </span>
               <span>
                 <small>VIEW</small>
-                <strong>Organization</strong>
+                <strong>{signedIn ? "My attendance" : "Public dashboard"}</strong>
               </span>
-              <ChevronRight className="filter-chevron" size={28} />
-            </button>
-
-            <button className="ai-card" type="button">
-              <span className="ai-icon">
-                <Sparkles size={25} />
-              </span>
-              <strong>Ask Jibble AI</strong>
-              <ChevronRight size={25} />
-            </button>
-
-            <section className="mobile-card invitations-card">
-              <div className="invitation-copy">
-                <h2>6 pending invitations</h2>
-                <p>
-                  View the list of members who haven&apos;t joined. Resend or revoke their
-                  invitations.
-                </p>
-              </div>
-              <div className="paper-plane paper-orange" />
-              <div className="paper-plane paper-green" />
-              <div className="paper-plane paper-blue" />
-              <button type="button" className="orange-button">
-                View
-              </button>
-            </section>
+            </div>
 
             <button
               className="mobile-card clock-summary"
@@ -490,55 +483,159 @@ function AttendanceDashboard() {
               <div className="schedule-row">
                 <div>
                   <small>Today&apos;s schedule</small>
-                  <strong>{pin ? "Office schedule" : "Rest day"}</strong>
+                  <strong>{pin ? "Office location configured" : "Schedule unavailable"}</strong>
                 </div>
                 <ChevronRight size={24} />
               </div>
             </button>
 
+            {signedIn && (
+              <section className="mobile-card office-card">
+                <CardHeader title="Office location" />
+                {pin ? (
+                  <>
+                    <div className="location-details">
+                      <MapPin size={25} />
+                      <div>
+                        <strong>{pin.name}</strong>
+                        <small>{pin.radius_meters} m attendance radius</small>
+                      </div>
+                      {isAdmin && (
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() => setEditingPin((value) => !value)}
+                        >
+                          {editingPin ? "Cancel" : "Edit"}
+                        </button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="empty-records">
+                    <p>
+                      {isAdmin
+                        ? "Set the authorized attendance location to enable clocking in."
+                        : "An administrator has not configured the attendance location yet."}
+                    </p>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                          setEditingPin(true);
+                          setPinName("Office");
+                        }}
+                      >
+                        Set office location
+                      </button>
+                    )}
+                  </div>
+                )}
+                {(pin || position) && (
+                  <div className="map-container">
+                    <AttendanceMap
+                      pin={editingPin ? pendingPin : pin}
+                      position={position}
+                      editable={editingPin && isAdmin}
+                      onPin={handleMapPin}
+                    />
+                  </div>
+                )}
+                {editingPin && isAdmin && (
+                  <div className="pin-editor">
+                    <label>
+                      Office name
+                      <input value={pinName} onChange={(event) => setPinName(event.target.value)} />
+                    </label>
+                    <div className="coordinate-fields">
+                      <label>
+                        Latitude
+                        <input
+                          type="number"
+                          value={pendingPin?.latitude ?? ""}
+                          onChange={(event) =>
+                            setPendingPin((current) => ({
+                              latitude: Number(event.target.value),
+                              longitude: current?.longitude ?? 0,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        Longitude
+                        <input
+                          type="number"
+                          value={pendingPin?.longitude ?? ""}
+                          onChange={(event) =>
+                            setPendingPin((current) => ({
+                              latitude: current?.latitude ?? 0,
+                              longitude: Number(event.target.value),
+                            }))
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="editor-actions">
+                      <button className="secondary-button" type="button" onClick={refreshLocation}>
+                        Use my location
+                      </button>
+                      <button
+                        className="primary-button"
+                        type="button"
+                        onClick={() => void saveOfficePin()}
+                        disabled={loading}
+                      >
+                        Save office location
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
             <section className="mobile-card">
-              <CardHeader title="Who's In/Out" />
+              <CardHeader title="My attendance" />
               <div className="inout-grid">
                 <div>
-                  <strong>{signedIn ? "6" : "—"}</strong>
-                  <span>IN</span>
+                  <strong>{signedIn ? (lastEvent === "check_in" ? "In" : "Out") : "—"}</strong>
+                  <span>STATUS</span>
                 </div>
                 <div>
-                  <strong>{signedIn ? "0" : "—"}</strong>
-                  <span>BREAK</span>
+                  <strong>{signedIn ? summary.checkIns : "—"}</strong>
+                  <span>CHECK-INS</span>
                 </div>
                 <div>
-                  <strong>{signedIn ? String(records.length + 149) : "—"}</strong>
-                  <span>OUT</span>
+                  <strong>{signedIn ? summary.checkOuts : "—"}</strong>
+                  <span>CHECK-OUTS</span>
                 </div>
               </div>
             </section>
 
             <section className="mobile-card">
-              <CardHeader title="Tracked hours" />
+              <CardHeader title={`Worked ${dateRange === "week" ? "this week" : "this month"}`} />
               <div className="tracked-total">
-                <strong>588h 55m</strong>
-                <span>-</span>
-                <span>-</span>
+                <strong>{signedIn ? formatWorkedTime(summary.workedMinutes) : "—"}</strong>
+                <span>—</span>
+                <span>—</span>
                 <small>WORKED</small>
-                <small>BREAKS</small>
-                <small>OVERTIME</small>
+                <small>BREAKS*</small>
+                <small>OVERTIME*</small>
               </div>
               <div className="hours-chart">
-                {[
-                  ["M", "92h 06m", 76],
-                  ["T", "96h 00m", 82],
-                  ["W", "96h 00m", 82],
-                  ["T", "96h 00m", 82],
-                  ["F", "96h 00m", 82],
-                  ["S", "112h 49m", 96],
-                ].map(([day, value, width]) => (
-                  <div className="hours-row" key={String(day)}>
-                    <span className="axis-label">{day}</span>
-                    <span className="hours-bar" style={{ width: `${width}%` }} />
-                    <small>{value}</small>
+                {chartData.map(({ label, minutes }, index) => (
+                  <div className="hours-row" key={`${label}-${index}`}>
+                    <span className="axis-label">{label}</span>
+                    <span
+                      className="hours-bar"
+                      style={{ width: `${minutes ? Math.max(4, (minutes / chartMax) * 100) : 0}%` }}
+                    />
+                    <small>{signedIn ? formatWorkedTime(minutes) : "—"}</small>
                   </div>
                 ))}
+                {!signedIn && (
+                  <p className="data-locked">Sign in when clocking in to view your hours.</p>
+                )}
               </div>
             </section>
 
@@ -546,48 +643,38 @@ function AttendanceDashboard() {
               <div className="chart-legend">
                 <span>
                   <i className="green" />
-                  Worked
-                  <br />
-                  hours
-                </span>
-                <span>
-                  <i className="orange" />
-                  Breaks
-                </span>
-                <span>
-                  <i className="pink" />
-                  Overtime
-                  <br />
-                  hours
+                  Worked hours
                 </span>
               </div>
-              <p>Does not include manually entered payroll hours</p>
+              <p>Breaks and overtime are not tracked by this app.</p>
             </section>
 
-            <section className="mobile-card ring-card">
-              <CardHeader title="Activities" />
-              <div className="activity-ring">
-                <div>
-                  <strong>{signedIn ? "588h 56m" : "—"}</strong>
-                  <span>clocked</span>
+            <section className="mobile-card recent-records-card">
+              <CardHeader title="Recent attendance" />
+              {!signedIn ? (
+                <div className="empty-records">
+                  Your private attendance history appears after you sign in to record attendance.
                 </div>
-              </div>
-            </section>
-
-            <section className="mobile-card ring-card projects-card">
-              <CardHeader title="Projects" />
-              <div className="activity-ring">
-                <div>
-                  <strong>{signedIn ? "588h 56m" : "—"}</strong>
-                  <span>clocked</span>
-                </div>
-              </div>
-            </section>
-
-            <section className="mobile-card holidays-card">
-              <CardHeader title="Upcoming Holidays" />
-              <Holiday month="DEC" day="30" name="Rizal Day" />
-              <Holiday month="DEC" day="31" name="New Year's Eve" />
+              ) : records.length === 0 ? (
+                <div className="empty-records">No attendance recorded in the last 35 days.</div>
+              ) : (
+                records.slice(0, 5).map((record) => (
+                  <div className="recent-record-row" key={record.id}>
+                    <span
+                      className={
+                        record.event_type === "check_in" ? "record-dot checked-in" : "record-dot"
+                      }
+                    />
+                    <div>
+                      <strong>
+                        {record.event_type === "check_in" ? "Checked in" : "Checked out"}
+                      </strong>
+                      <small>{new Date(record.created_at).toLocaleString()}</small>
+                    </div>
+                    <span>{Math.round(record.distance_meters)} m</span>
+                  </div>
+                ))
+              )}
             </section>
           </main>
         </>
@@ -595,40 +682,41 @@ function AttendanceDashboard() {
 
       {activeTab === "clock" && (
         <>
-          <MobileHeader
-            title=""
-            signedIn={signedIn}
-            email={email}
-            onSignIn={() => void signIn()}
-            onSignOut={() => void signOut()}
-          />
+          <MobileHeader title="" />
           <main className="mobile-main clock-main">
             <section className="clock-status-card">
               <div className="clock-status-row">
                 <Clock3 size={38} />
                 <strong>{timeText}</strong>
                 <span>{shortTime}</span>
-                {signedIn ? (
-                  <button type="button" onClick={() => void signOut()}>
-                    <LogOut size={34} />
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => void signIn()}>
-                    <LogIn size={34} />
-                  </button>
-                )}
+                <span className="clock-event-icon" aria-label={currentAction}>
+                  {lastEvent === "check_in" ? <LogOut size={34} /> : <LogIn size={34} />}
+                </span>
               </div>
-              <button className="location-status" type="button" onClick={refreshLocation}>
+              <button
+                className="location-status"
+                type="button"
+                onClick={() => (signedIn ? refreshLocation() : void signIn())}
+              >
                 <MapPin size={38} />
                 <div>
                   <strong>
-                    {position && !locationProblemText
-                      ? "AUTHORIZED LOCATION"
-                      : "UNAUTHORISED LOCATION"}
+                    {position && pin
+                      ? locationProblemText
+                        ? "UNAUTHORISED LOCATION"
+                        : "AUTHORIZED LOCATION"
+                      : signedIn
+                        ? "LOCATION NOT CHECKED"
+                        : "SIGN IN TO VERIFY LOCATION"}
                   </strong>
-                  <span>{pin?.name ?? "Cabuyao City Hall"}</span>
+                  <span>
+                    {pin?.name ??
+                      (signedIn
+                        ? "Office pin not configured"
+                        : "Office location hidden until sign-in")}
+                  </span>
                 </div>
-                <i>!</i>
+                {position && locationProblemText && <i>!</i>}
                 <ChevronRight size={24} />
               </button>
             </section>
@@ -638,11 +726,11 @@ function AttendanceDashboard() {
                   <img src={photoPreview} alt="Face photo preview" />
                 ) : (
                   <>
-                    <h2>{signedIn ? "Missing face data" : "Sign in required"}</h2>
+                    <h2>{signedIn ? "Attendance photo required" : "Sign in to clock in"}</h2>
                     <p>
                       {signedIn
-                        ? "You are required to clock in and out with facial recognition. Take a selfie as your face data now to continue."
-                        : "Sign in to verify your location and clock in or out."}
+                        ? "Take a photo for this attendance submission. Your location is verified before it is saved."
+                        : "Your dashboard is public. Sign in only when you are ready to record attendance."}
                     </p>
                   </>
                 )}
@@ -680,51 +768,101 @@ function AttendanceDashboard() {
 
       {activeTab === "timesheets" && (
         <>
-          <MobileHeader title="Organization Timesheets" extra={<CalendarDays size={30} />} />
+          <MobileHeader title="My Timesheets" />
           <main className="mobile-main timesheets-main">
             <div className="month-label">
-              <strong>December</strong>
-              <ChevronRight className="down" size={24} />
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => changeTimesheetMonth(-1)}
+              >
+                <ChevronLeft size={22} />
+              </button>
+              <strong>
+                {timesheetDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+              </strong>
+              <button type="button" aria-label="Next month" onClick={() => changeTimesheetMonth(1)}>
+                <ChevronRight size={22} />
+              </button>
             </div>
             <div className="timesheet-tabs">
-              <button className="active" type="button">
+              <button
+                className={timesheetMode === "daily" ? "active" : ""}
+                type="button"
+                onClick={() => setTimesheetMode("daily")}
+              >
                 Daily
               </button>
-              <button type="button">Monthly</button>
+              <button
+                className={timesheetMode === "monthly" ? "active" : ""}
+                type="button"
+                onClick={() => setTimesheetMode("monthly")}
+              >
+                Monthly
+              </button>
             </div>
             <div className="week-calendar">
-              {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
-                <span key={`${day}-${index}`}>{day}</span>
-              ))}
-              {[21, 22, 23, 24, 25, 26, 27].map((day) => (
-                <button className={day === 26 ? "selected" : ""} type="button" key={day}>
-                  {day}
-                </button>
-              ))}
+              {Array.from({ length: 7 }, (_, index) => {
+                const day = new Date(timesheetWeekStart);
+                day.setDate(day.getDate() + index);
+                return (
+                  <span key={localDateKey(day)}>
+                    {day.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 1)}
+                  </span>
+                );
+              })}
+              {Array.from({ length: 7 }, (_, index) => {
+                const day = new Date(timesheetWeekStart);
+                day.setDate(day.getDate() + index);
+                const isSelected = localDateKey(day) === localDateKey(timesheetDate);
+                return (
+                  <button
+                    className={isSelected ? "selected" : ""}
+                    type="button"
+                    key={localDateKey(day)}
+                    aria-pressed={isSelected}
+                    onClick={() => setTimesheetDate(day)}
+                  >
+                    {day.getDate()}
+                  </button>
+                );
+              })}
             </div>
             <label className="timesheet-search">
               <Search size={38} />
-              <input aria-label="Search employees" placeholder="Search" />
+              <input
+                aria-label="Search attendance records"
+                placeholder="Search attendance"
+                value={employeeSearch}
+                onChange={(event) => setEmployeeSearch(event.target.value)}
+              />
             </label>
             <div className="employee-list">
-              {[
-                "ABALLE, YMMANUELLE LOUISE ...",
-                "ABRO, OMAR D.",
-                "ACAY, CZARRINA PAULYN P.",
-                "ADAYA, ASHLEY NICOLE V.",
-                "ADRIENNE YOSEF D. PERALTA",
-                "ALCAIDE, ALYSSA A.",
-              ].map((name) => (
-                <button type="button" className="employee-row" key={name}>
-                  <span className="employee-avatar">A</span>
-                  <span className="employee-name">
-                    <strong>{name}</strong>
-                    <small>Rest Day</small>
-                  </span>
-                  <b>0h 00m</b>
-                  <ChevronRight size={24} />
-                </button>
-              ))}
+              {!signedIn ? (
+                <div className="empty-records">
+                  Your timesheets are private. Sign in only when you are ready to record attendance.
+                </div>
+              ) : timesheetRows.length === 0 ? (
+                <div className="empty-records">
+                  No attendance records for this {timesheetMode === "daily" ? "day" : "month"}.
+                </div>
+              ) : (
+                timesheetRows.map((record) => (
+                  <article className="employee-row" key={record.id}>
+                    <span className="employee-avatar">
+                      <Clock3 size={28} />
+                    </span>
+                    <span className="employee-name">
+                      <strong>
+                        {record.event_type === "check_in" ? "Checked in" : "Checked out"}
+                      </strong>
+                      <small>{new Date(record.created_at).toLocaleString()}</small>
+                    </span>
+                    <b>{Math.round(record.distance_meters)} m</b>
+                    <ChevronRight size={24} />
+                  </article>
+                ))
+              )}
             </div>
           </main>
         </>
@@ -732,20 +870,17 @@ function AttendanceDashboard() {
 
       {activeTab === "approvals" && (
         <>
-          <MobileHeader title="Team Pay Periods" extra={<SlidersHorizontal size={34} />} />
+          <MobileHeader title="Approvals" />
           <main className="mobile-main empty-pay-main">
             <div className="pay-empty">
               <div className="pay-illustration">
                 <FileClock size={90} />
-                <i>
-                  <Check size={32} />
-                </i>
               </div>
-              <h2>No pay periods set up yet</h2>
-              <p>Set up pay periods to enable approval workflows for timesheets.</p>
-              <button type="button" className="orange-button">
-                Set Up Pay Periods
-              </button>
+              <h2>Approvals aren&apos;t configured</h2>
+              <p>
+                This app currently records location-verified attendance. Pay periods and approval
+                workflows are not available.
+              </p>
             </div>
           </main>
         </>
@@ -756,65 +891,33 @@ function AttendanceDashboard() {
           <MobileHeader title="Menu" />
           <main className="mobile-main menu-main">
             <section className="menu-section">
-              <h2>Organization</h2>
-              <button type="button" className="organization-row">
-                <span>R</span>
-                <strong>Retail Plaza and City Hall</strong>
+              <h2>Attendance</h2>
+              <button type="button" className="menu-row" onClick={() => setTab("home")}>
+                <Home size={38} />
+                <strong>Dashboard</strong>
+                <ChevronRight size={28} />
+              </button>
+              <button type="button" className="menu-row" onClick={() => setTab("clock")}>
+                <Timer size={38} />
+                <strong>Time Clock</strong>
+                <ChevronRight size={28} />
+              </button>
+              <button type="button" className="menu-row" onClick={() => setTab("timesheets")}>
+                <FileClock size={38} />
+                <strong>My Timesheets</strong>
                 <ChevronRight size={28} />
               </button>
             </section>
-            <section className="menu-section kiosk-section">
-              <h2>Kiosk</h2>
-              <button type="button" className="menu-row">
-                <span className="kiosk-icon">
-                  <RefreshCw size={34} />
-                </span>
-                <strong>Switch to Kiosk</strong>
-                <ChevronRight size={28} />
-              </button>
-            </section>
-            <section className="menu-section">
-              <h2>Overview</h2>
-              {[
-                [BriefcaseBusiness, "Time off"],
-                [ClipboardCheck, "Reports"],
-                [Sparkles, "Jibble AI"],
-              ].map(([Icon, label]) => {
-                const MenuIcon = Icon as typeof BriefcaseBusiness;
-                return (
-                  <button type="button" className="menu-row" key={String(label)}>
-                    <MenuIcon size={38} />
-                    <strong>{String(label)}</strong>
-                    <ChevronRight size={28} />
-                  </button>
-                );
-              })}
-            </section>
-            <section className="menu-section">
-              <h2>Settings</h2>
-              {menuItems.slice(0, 8).map((item) => (
-                <button type="button" className="menu-row" key={item.label}>
-                  <item.icon size={38} />
-                  <strong>{item.label}</strong>
+            <section className="menu-section menu-status">
+              <h2>Connection</h2>
+              <p>{online ? "Online" : "Offline"} · Sign-in is only needed to record attendance.</p>
+              {signedIn && (
+                <button type="button" className="menu-row" onClick={() => void signOut()}>
+                  <WifiOff size={38} />
+                  <strong>Sign out</strong>
                   <ChevronRight size={28} />
                 </button>
-              ))}
-            </section>
-            <section className="menu-section">
-              <h2>Account</h2>
-              <button type="button" className="menu-row">
-                <CircleUserRound size={38} />
-                <strong>Personal Settings</strong>
-                <ChevronRight size={28} />
-              </button>
-            </section>
-            <section className="menu-section">
-              <h2>Help</h2>
-              <button type="button" className="menu-row">
-                <HelpCircle size={38} />
-                <strong>Support</strong>
-                <ChevronRight size={28} />
-              </button>
+              )}
             </section>
           </main>
         </>
@@ -823,4 +926,8 @@ function AttendanceDashboard() {
       <BottomNav activeTab={activeTab} onTab={setTab} />
     </div>
   );
+}
+
+function localDateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }

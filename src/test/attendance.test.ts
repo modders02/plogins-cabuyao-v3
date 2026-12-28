@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { distanceMeters, locationProblem, nextEvent } from "@/lib/attendance";
+import {
+  attendanceSummary,
+  distanceMeters,
+  formatWorkedTime,
+  locationProblem,
+  nextEvent,
+} from "@/lib/attendance";
 const pin = { latitude: 0, longitude: 0 };
 const now = 100000;
 const fix = { ...pin, accuracy: 10, timestamp: now };
@@ -26,4 +32,46 @@ describe("Attendance location requirements", () => {
   it("starts with check in", () => expect(nextEvent(null)).toBe("check_in"));
   it("checks out only after checking in", () => expect(nextEvent("check_in")).toBe("check_out"));
   it("checks in after checking out", () => expect(nextEvent("check_out")).toBe("check_in"));
+});
+
+describe("Attendance summaries", () => {
+  it("totals completed and active work intervals within the selected date range", () => {
+    const from = new Date(2026, 11, 28, 0, 0, 0);
+    const now = new Date(2026, 11, 28, 11, 0, 0);
+    const result = attendanceSummary(
+      [
+        { event_type: "check_in", created_at: new Date(2026, 11, 28, 8).toISOString() },
+        { event_type: "check_out", created_at: new Date(2026, 11, 28, 9, 15).toISOString() },
+        { event_type: "check_in", created_at: new Date(2026, 11, 28, 10).toISOString() },
+      ],
+      from,
+      now,
+      now,
+    );
+
+    expect(result.checkIns).toBe(2);
+    expect(result.checkOuts).toBe(1);
+    expect(result.workedMinutes).toBe(135);
+    expect(formatWorkedTime(result.workedMinutes)).toBe("2h 15m");
+  });
+
+  it("ignores check-in/out records outside the selected period for counts", () => {
+    const from = new Date(2026, 11, 28, 0, 0, 0);
+    const to = new Date(2026, 11, 28, 1, 0, 0);
+    const before = new Date(2026, 11, 27, 23, 0, 0);
+    const after = new Date(2026, 11, 28, 1, 0, 0);
+    const result = attendanceSummary(
+      [
+        { event_type: "check_in", created_at: before.toISOString() },
+        { event_type: "check_out", created_at: after.toISOString() },
+      ],
+      from,
+      to,
+      to,
+    );
+
+    expect(result.checkIns).toBe(0);
+    expect(result.checkOuts).toBe(0);
+    expect(result.workedMinutes).toBe(60);
+  });
 });

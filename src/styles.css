@@ -472,3 +472,52 @@ button, a, input { -webkit-tap-highlight-color: transparent; } button { cursor: 
   body { background: #dde2e7; }
   .mobile-app { border-left: 1px solid #dce0e4; border-right: 1px solid #dce0e4; }
 }
+
+.filter-row select {
+  appearance: none;
+  width: fit-content;
+  border: 0;
+  padding: 0;
+  margin-top: 10px;
+  color: #74777c;
+  background: transparent;
+  font: inherit;
+  font-size: 33px;
+}
+.filter-row > span:last-of-type strong { font-size: 27px; }
+.office-card .map-container { margin: 0 20px; }
+.office-card .attendance-map { height: 300px; }
+.office-card .location-details { gap: 14px; }
+.office-card .location-details > div { flex: 1; }
+.office-card .location-details strong,
+.office-card .location-details small { display: block; }
+.office-card .location-details small { color: #777a80; margin-top: 6px; }
+.empty-records {
+  padding: 26px 30px;
+  color: #777a80;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.empty-records p { margin: 0 0 16px; }
+.recent-record-row {
+  min-height: 86px;
+  padding: 14px 28px;
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #eceef0;
+}
+.recent-record-row div { display: flex; flex-direction: column; gap: 5px; }
+.recent-record-row strong { font-size: 22px; }
+.recent-record-row small,
+.recent-record-row > span:last-child { color: #777a80; font-size: 17px; }
+.record-dot { width: 12px; height: 12px; border-radius: 50%; background: #777a80; }
+.record-dot.checked-in { background: #37ad49; }
+.data-locked { padding: 12px 0; color: #777a80; font-size: 18px; }
+.hours-chart { min-height: 130px; height: auto; }
+.month-label { gap: 18px; }
+.month-label button { display: grid; place-items: center; color: #777a80; }
+.employee-name small { width: auto; max-width: 100%; background: transparent; color: #777a80; padding: 0; text-align: left; }
+.menu-status p { padding: 0 0 24px; color: #777a80; font-size: 20px; line-height: 1.5; }
+.clock-event-icon { display: flex; justify-content: flex-end; color: #37ad49; }

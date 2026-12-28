@@ -18,9 +18,10 @@ export const getAttendance = createServerFn({ method: "GET" })
         .from("attendance_records")
         .select("id,event_type,created_at,distance_meters,photo_path")
         .eq("student_id", context.userId)
+        .gte("created_at", new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString())
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(20),
+        .limit(500),
       context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     ]);
     if (pin.error || records.error || role.error)
